@@ -62,7 +62,7 @@ Feature: The language pack dropper tool allows admins to use non-AMOS language p
 
   Scenario: Configure a new (subdirectory / Github structured) language pack in the plugin settings and have it downloaded with the ad-hoc task
     And I navigate to "Language > Language pack dropper" in site administration
-    And I set the field "Language pack URLs" to "de_droppertest|https://github.com/lernlink/moodle-tool_langpackdropper/raw/refs/heads/main/tests/fixtures/de_droppertest_toplevel.zip"
+    And I set the field "Language pack URLs" to "de_droppertest|https://github.com/lernlink/moodle-tool_langpackdropper/raw/refs/heads/main/tests/fixtures/de_droppertest_subdir.zip"
     And I press "Save changes"
     And I should see "The language pack URLs were updated"
     And I run all adhoc tasks

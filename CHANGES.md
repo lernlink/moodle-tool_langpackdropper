@@ -6,6 +6,7 @@ Changes
 
 ### Unreleased
 
+* 2026-12-02 - Tests: Let the Behat scenario for subdirectory structured language packs really use the subdirectory structured fixture.
 * 2026-12-02 - Bugfix: Language packs were not installed or updated, although the tasks reported a success, if the temporary request directory and the language directory of the Moodle instance are located on different filesystems.
 * 2026-12-02 - Cleanup: Do not mention the Classic theme in README.md anymore as it was removed from Moodle core in Moodle 5.3.
 * 2026-12-02 - Cleanup: Adopt the new Moodle Marketplace URL in README.md
