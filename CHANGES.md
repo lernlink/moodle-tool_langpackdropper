@@ -4,7 +4,7 @@ moodle-tool_langpackdropper
 Changes
 -------
 
-### Unreleased
+### v5.3-r1
 
 * 2026-12-02 - Tests: Let the Behat scenario for subdirectory structured language packs really use the subdirectory structured fixture.
 * 2026-12-02 - Bugfix: Language packs were not installed or updated, although the tasks reported a success, if the temporary request directory and the language directory of the Moodle instance are located on different filesystems.
