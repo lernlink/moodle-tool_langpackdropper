@@ -335,9 +335,17 @@ function tool_langpackdropper_handle_langpack_from_url($name, $url) {
 
     // If the language pack is not yet installed.
     if ($langpackinstalled == false) {
-        // Move the language pack files to the target location.
-        // The permissions are already fine as the directory was created properly by make_request_directory() before.
-        rename($extractedlangpackpath, $targetpath);
+        // Copy the language pack files to the target location.
+        // We must not use rename() here as it is not able to move a directory across filesystem boundaries.
+        if (tool_langpackdropper_copy_directory($extractedlangpackpath, $targetpath) == false) {
+            // Remove the incomplete language pack again.
+            if (is_dir($targetpath)) {
+                fulldelete($targetpath);
+            }
+
+            // Return.
+            return TOOL_LANGPACKDROPPER_LANGPACK_NOTWRITABLE;
+        }
 
         // Purge language cache.
         purge_caches(['lang' => true]);
@@ -366,9 +374,17 @@ function tool_langpackdropper_handle_langpack_from_url($name, $url) {
         // Delete the existing language pack at the target location.
         fulldelete($targetpath);
 
-        // Move the language pack files to the target location.
-        // The permissions are already fine as the directory was created properly by make_request_directory() before.
-        rename($extractedlangpackpath, $targetpath);
+        // Copy the language pack files to the target location.
+        // We must not use rename() here as it is not able to move a directory across filesystem boundaries.
+        if (tool_langpackdropper_copy_directory($extractedlangpackpath, $targetpath) == false) {
+            // Remove the incomplete language pack again.
+            if (is_dir($targetpath)) {
+                fulldelete($targetpath);
+            }
+
+            // Return.
+            return TOOL_LANGPACKDROPPER_LANGPACK_NOTWRITABLE;
+        }
 
         // Purge language cache.
         purge_caches(['lang' => true]);
@@ -376,6 +392,61 @@ function tool_langpackdropper_handle_langpack_from_url($name, $url) {
         // Return successfully.
         return TOOL_LANGPACKDROPPER_LANGPACK_UPDATED;
     }
+}
+
+/**
+ * Helper function which copies a directory with all of its files and subdirectories to a new location.
+ *
+ * This function is used instead of rename() to drop an extracted language pack into the language directory.
+ * rename() is not able to move a directory across filesystem boundaries, but the request directory (which is located below
+ * $CFG->localrequestdir) and the language directory (which is located below $CFG->dataroot) are located on different
+ * filesystems on many Moodle installations.
+ *
+ * @param string $source The path of the directory to be copied.
+ * @param string $target The path of the directory to be created. This directory must not exist yet.
+ *
+ * @return bool The fact if the directory was copied completely.
+ */
+function tool_langpackdropper_copy_directory(string $source, string $target): bool {
+    global $CFG;
+
+    // If the source is not a directory or if the target already exists, return.
+    if (!is_dir($source) || file_exists($target)) {
+        return false;
+    }
+
+    // Create the target directory with the directory permissions of this Moodle instance.
+    if (!mkdir($target, $CFG->directorypermissions, true)) {
+        return false;
+    }
+
+    // Iterate over the content of the source directory.
+    foreach (new DirectoryIterator($source) as $entry) {
+        // Skip the dot entries as well as symbolic links. A language pack consists of plain files and directories only.
+        if ($entry->isDot() || $entry->isLink()) {
+            continue;
+        }
+
+        // Compose the target path of this entry.
+        $entrytarget = $target . '/' . $entry->getFilename();
+
+        // If the entry is a directory, copy it recursively.
+        if ($entry->isDir()) {
+            if (!tool_langpackdropper_copy_directory($entry->getPathname(), $entrytarget)) {
+                return false;
+            }
+
+            // Otherwise, if the entry is a file, copy it.
+            // The permissions of the new file are fine as Moodle core sets the umask based on $CFG->directorypermissions.
+        } else if ($entry->isFile()) {
+            if (!copy($entry->getPathname(), $entrytarget)) {
+                return false;
+            }
+        }
+    }
+
+    // Return successfully.
+    return true;
 }
 
 /**
